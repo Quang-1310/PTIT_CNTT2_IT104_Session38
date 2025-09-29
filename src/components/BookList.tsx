@@ -16,7 +16,7 @@ const BookList: React.FC<Props> = ({ books, onEdit, onDelete }) => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {books.map((b) => (
-        <BookItem key={b.id} book={b} onEdit={onEdit} onDelete={onDelete} />
+        <BookItem key={b.id} book={b} onEdit={onEdit} onDelete={onDelete}  />
       ))}
     </div>
   );

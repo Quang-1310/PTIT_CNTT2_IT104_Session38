@@ -29,15 +29,40 @@ const BookForm: React.FC<Props> = ({ open, initial = {}, onClose, onSubmit }) =>
   const [year, setYear] = useState(initial.year ?? new Date().getFullYear());
   const [category, setCategory] = useState(initial.category ?? '');
 
+  const [error, setError] = React.useState<Record<string, string>>({});
+
+  const validate = () => {
+    const newError: Record<string, string> = {};
+    if(!title.trim()){
+      newError.title = "Title không được để trống"
+    }
+    if(!author.trim()){
+      newError.author = "Author không được để trống"
+    }
+    if(year === 0){
+      newError.year = "Năm không được trống"
+    }
+    if(!category.trim()){
+      newError.category = "Category không được để trống"
+    }
+    return newError
+  }
+
   useEffect(() => {
     setTitle(initial.title ?? '');
     setAuthor(initial.author ?? '');
     setYear(initial.year ?? new Date().getFullYear());
     setCategory(initial.category ?? '');
+    setError({});
   }, [initial, open]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const newError = validate();
+    if(Object.keys(newError).length > 0){
+      setError(newError);
+      return
+    }
     onSubmit({ id: initial.id, title, author, year: Number(year), category });
     onClose();
   };
@@ -52,14 +77,17 @@ const BookForm: React.FC<Props> = ({ open, initial = {}, onClose, onSubmit }) =>
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             fullWidth
-            required
+            error={!!error.title}
+            helperText={error.title}
           />
           <TextField
             label="Author"
             value={author}
             onChange={(e) => setAuthor(e.target.value)}
             fullWidth
-            required
+            error={!!error.author}
+            helperText={error.author}
+
           />
           <TextField
             label="Year"
@@ -67,12 +95,18 @@ const BookForm: React.FC<Props> = ({ open, initial = {}, onClose, onSubmit }) =>
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
             fullWidth
+            error={!!error.year}
+            helperText={error.year}
+
           />
           <TextField
             label="Category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             fullWidth
+            error={!!error.category}
+            helperText={error.category}
+
           />
         </DialogContent>
         <DialogActions>

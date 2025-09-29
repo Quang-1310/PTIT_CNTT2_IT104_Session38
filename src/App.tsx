@@ -1,38 +1,21 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import type { Book } from './components/types';
 import BookForm from './components/BookForm';
 import BookList from './components/BookList';
 import BookSearchSortFilter from './components/BookSearchSortFilter';
 import { Button } from '@mui/material';
-
-const initialBooks: Book[] = [
-  {
-    id: '1',
-    title: 'The Great Gatsby',
-    author: 'F. Scott Fitzgerald',
-    year: 1925,
-    category: 'Novel',
-  },
-  {
-    id: '2',
-    title: 'A Brief History of Time',
-    author: 'Stephen Hawking',
-    year: 1988,
-    category: 'Science',
-  },
-  {
-    id: '3',
-    title: 'Sapiens',
-    author: 'Yuval Noah Harari',
-    year: 2011,
-    category: 'History',
-  },
-];
+import { useAppDispatch, useAppSelector } from './hook/customeHook';
+import type { RootState } from './store';
+import { addBook, deleteBook, editBook, getAllBook } from './apis/bookeAPI';
 
 const App: React.FC = () => {
-  const [books, setBooks] = useState<Book[]>(initialBooks);
+  const {data, status} = useAppSelector((state: RootState) => state.bookSlice);
+  const [isLoading] = useState<boolean>(false);
+  const dispatch = useAppDispatch();
   const [openForm, setOpenForm] = useState(false);
+
+
   const [editing, setEditing] = useState<Partial<Book> | undefined>();
 
   const [search, setSearch] = useState('');
@@ -40,11 +23,17 @@ const App: React.FC = () => {
   const [sortBy, setSortBy] = useState<'title' | 'year'>('title');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
+  useEffect(() => {
+    dispatch(getAllBook());
+  }, [dispatch])
+
   const categories = useMemo(
-    () => Array.from(new Set(books.map((b) => b.category))).sort(),
-    [books],
+    () => Array.from(new Set(data.map((b) => b.category))).sort(),
+    [data],
   );
 
+  console.log(status);
+  
   const handleSubmit = (data: {
     id?: string;
     title: string;
@@ -52,19 +41,38 @@ const App: React.FC = () => {
     year: number;
     category: string;
   }) => {
-    if (data.id) {
-      setBooks((prev) =>
-        prev.map((b) => (b.id === data.id ? ({ ...b, ...data } as Book) : b)),
-      );
-    } else {
-      const id = Date.now().toString();
-      setBooks((prev) => [{ id, ...data }, ...prev]);
+    if(editing?.id){
+      const updateBook: Book = {
+        id: editing.id,
+        title: data.title,
+        author: data.author,
+        year: data.year,
+        category: data.category
+      };
+      dispatch(editBook(updateBook));
+    }
+    else{
+      const newBook: Book = {
+        id: Date.now().toString(),
+        title: data.title,
+        author: data.author,
+        year: data.year,
+        category: data.category
+      }
+      dispatch(addBook(newBook))      
     }
     setOpenForm(false);
   };
 
+  const handleDelete = (id: string) => {
+    const confirm = window.confirm("Bạn có chắc chắn muốn xoá sách không");
+    if(confirm){
+      dispatch(deleteBook(id))
+    }
+  }
+
   const filteredSorted = useMemo(() => {
-    let out = books.slice();
+    let out = data.slice();
     if (search.trim()) {
       const q = search.toLowerCase();
       out = out.filter(
@@ -83,7 +91,7 @@ const App: React.FC = () => {
       }
     });
     return out;
-  }, [books, search, category, sortBy, sortDir]);
+  }, [data, search, category, sortBy, sortDir]);
 
   return (
     <div className="max-w-4xl mx-auto p-6 bg-gray-50 min-h-screen">
@@ -121,6 +129,33 @@ const App: React.FC = () => {
         />
       </div>
 
+      {(status === "pending" || isLoading) && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            backgroundColor: "rgba(156, 163, 175, 0.7)", 
+            zIndex: 50,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <div
+              style={{
+                border: "2px solid #3B82F6", 
+                borderTopColor: "transparent", 
+                borderRadius: "50%",
+                width: "32px", 
+                height: "32px", 
+                animation: "spin 1s linear infinite",
+              }}
+            ></div>
+          </div>
+        </div>
+      )}
+
       <div className="mt-6">
         <BookList
           books={filteredSorted}
@@ -128,7 +163,7 @@ const App: React.FC = () => {
             setEditing(b);
             setOpenForm(true);
           }}
-          onDelete={(id) => setBooks((prev) => prev.filter((b) => b.id !== id))}
+          onDelete={handleDelete}
         />
       </div>
 

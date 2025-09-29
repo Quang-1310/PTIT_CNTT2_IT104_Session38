@@ -24,8 +24,8 @@ const BookItem: React.FC<Props> = ({ book, onEdit, onDelete }) => {
           <IconButton size="small" onClick={() => onEdit(book)}>
             <Edit fontSize="small" />
           </IconButton>
-          <IconButton size="small" onClick={() => onDelete(book.id)}>
-            <Delete fontSize="small" />
+          <IconButton size="small" >
+            <Delete fontSize="small" onClick={() => onDelete(book.id)}/>
           </IconButton>
         </div>
       </CardContent>
